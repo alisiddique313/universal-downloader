@@ -256,3 +256,4 @@ implement `supports()`, `extract_info()`, and `download()` in a new file
 under `backend/providers/`, then register it in
 `backend/services/downloader.py` and `backend/services/metadata.py` — no
 frontend changes required.
+# universal-downloader
