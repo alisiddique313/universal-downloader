@@ -124,6 +124,7 @@ def sanitize_filename(name: str, max_length: int = 150) -> str:
 
     name = name.replace("..", "")
     name = _UNSAFE_FILENAME_CHARS.sub("_", name)
+    name = re.sub(r"_+", "_", name)
     name = name.strip(" .")
 
     if not name:

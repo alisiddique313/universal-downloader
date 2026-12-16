@@ -31,6 +31,7 @@ export default function Home() {
 
   const [stage, setStage] = React.useState<Stage>("idle");
   const [info, setInfo] = React.useState<InfoResponse | null>(null);
+  const [analyzedUrl, setAnalyzedUrl] = React.useState("");
   const [job, setJob] = React.useState<JobStatusResponse | null>(null);
   const [mediaType, setMediaType] = React.useState<MediaType>("video");
   const [submitting, setSubmitting] = React.useState(false);
@@ -50,6 +51,7 @@ export default function Home() {
     try {
       const result = await fetchMediaInfo(url);
       setInfo(result);
+      setAnalyzedUrl(url);
       setStage("ready");
     } catch (err) {
       const message =
@@ -113,10 +115,9 @@ export default function Home() {
     if (pollRef.current) clearInterval(pollRef.current);
     setStage("idle");
     setInfo(null);
+    setAnalyzedUrl("");
     setJob(null);
   }
-
-  const lastUrlRef = React.useRef<string>("");
 
   return (
     <div className="gradient-mesh">
@@ -148,7 +149,6 @@ export default function Home() {
           <UrlInput
             loading={stage === "analyzing"}
             onSubmit={(url) => {
-              lastUrlRef.current = url;
               handleAnalyze(url);
             }}
           />
@@ -188,9 +188,10 @@ export default function Home() {
             <MediaPreview info={info} />
             <Card className="p-5 sm:p-6">
               <FormatSelector
+                key={analyzedUrl}
                 formats={info.formats}
                 submitting={submitting}
-                onDownload={(selection) => handleDownload(lastUrlRef.current, selection)}
+                onDownload={(selection) => handleDownload(analyzedUrl, selection)}
               />
             </Card>
           </div>

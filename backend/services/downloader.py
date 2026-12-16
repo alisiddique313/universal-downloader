@@ -21,6 +21,7 @@ logger = logging.getLogger("downloader.service")
 _provider = YtDlpProvider()
 
 _MAX_BYTES = settings.MAX_DOWNLOAD_SIZE_MB * 1024 * 1024
+_start_lock = threading.Lock()
 
 
 class DownloaderService:
@@ -28,25 +29,31 @@ class DownloaderService:
 
     @staticmethod
     def start_job(url: str, media_type: str, fmt: str, quality: Optional[str]) -> Job:
-        if job_store.count_active() >= settings.MAX_CONCURRENT_JOBS:
-            raise RuntimeError(
-                "The server is currently at maximum capacity. Please try again shortly."
+        # Keep the capacity check and job reservation atomic so simultaneous
+        # requests cannot exceed MAX_CONCURRENT_JOBS.
+        with _start_lock:
+            if job_store.count_active() >= settings.MAX_CONCURRENT_JOBS:
+                raise RuntimeError(
+                    "The server is currently at maximum capacity. Please try again shortly."
+                )
+
+            try:
+                safe_url = validate_public_url(url)
+            except SSRFValidationError as e:
+                raise ValueError(str(e)) from e
+
+            job = job_store.create()
+            thread = threading.Thread(
+                target=DownloaderService._run_job,
+                args=(job.job_id, safe_url, media_type, fmt, quality),
+                daemon=True,
             )
-
-        try:
-            safe_url = validate_public_url(url)
-        except SSRFValidationError as e:
-            raise ValueError(str(e)) from e
-
-        job = job_store.create()
-
-        thread = threading.Thread(
-            target=DownloaderService._run_job,
-            args=(job.job_id, safe_url, media_type, fmt, quality),
-            daemon=True,
-        )
-        thread.start()
-        return job
+            try:
+                thread.start()
+            except RuntimeError:
+                job_store.delete(job.job_id)
+                raise
+            return job
 
     @staticmethod
     def _run_job(job_id: str, url: str, media_type: str, fmt: str, quality: Optional[str]) -> None:
