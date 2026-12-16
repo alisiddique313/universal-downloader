@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import APIRouter, HTTPException, Request
+from starlette.concurrency import run_in_threadpool
 
 from services.metadata import MediaNotFoundError, UnsupportedUrlError, fetch_media_info
 from utils.security import info_rate_limiter
@@ -20,7 +21,8 @@ async def get_info(payload: InfoRequest, request: Request) -> InfoResponse:
         raise HTTPException(status_code=429, detail="Too many requests. Please slow down.")
 
     try:
-        info = fetch_media_info(payload.url)
+        # yt-dlp extraction is blocking I/O; keep it off the ASGI event loop.
+        info = await run_in_threadpool(fetch_media_info, payload.url)
     except UnsupportedUrlError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except MediaNotFoundError as e:
