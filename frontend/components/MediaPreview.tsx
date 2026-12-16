@@ -1,6 +1,5 @@
 "use client";
 
-// eslint-disable-next-line @next/next/no-img-element
 import * as React from "react";
 import { Clock, Film, User } from "lucide-react";
 import { motion } from "framer-motion";
