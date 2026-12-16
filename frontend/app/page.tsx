@@ -188,6 +188,7 @@ export default function Home() {
             <MediaPreview info={info} />
             <Card className="p-5 sm:p-6">
               <FormatSelector
+                key={lastUrlRef.current}
                 formats={info.formats}
                 submitting={submitting}
                 onDownload={(selection) => handleDownload(lastUrlRef.current, selection)}
